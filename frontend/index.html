@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmergencyNet — 3D Disaster Response Digital Twin</title>
+  <link rel="stylesheet" href="/static/frontend/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <!-- Persistent Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4F6F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <circle cx="12" cy="19.5" r="1"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">EmergencyNet</div>
+          <div class="brand-sub">Disaster Response Digital Twin</div>
+        </div>
+      </div>
+
+      <button type="button" id="nav-toggle" class="nav-toggle">Menu</button>
+
+      <nav id="nav-links" class="nav-links" aria-label="Primary Navigation">
+        <button type="button" class="nav-btn active" data-page="overview">Command Overview</button>
+        <button type="button" class="nav-btn" data-page="twin">3D Digital Twin</button>
+        <button type="button" class="nav-btn" data-page="infrastructure">Network Infrastructure</button>
+        <button type="button" class="nav-btn" data-page="comms">Communication Centre</button>
+        <button type="button" class="nav-btn" data-page="simulation">Disaster Simulation</button>
+        <button type="button" class="nav-btn" data-page="reports">Reports &amp; Event Logs</button>
+      </nav>
+
+      <div class="topbar-meta">
+        <span class="meta-pill status-ok" id="top-status"><span class="dot"></span>Operational</span>
+        <span class="meta-pill" id="top-scenario">Scenario: normal</span>
+        <span class="meta-pill" id="top-tick">Tick 0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div id="toast-bar" class="toast-bar" role="status" aria-live="polite">
+      <span id="toast-text"></span>
+      <span id="toast-meta" style="font-size:0.78rem;"></span>
+    </div>
+
+    <!-- PAGE 1: COMMAND OVERVIEW -->
+    <section id="page-overview" class="page-section active" aria-label="Command Overview">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Command Overview</h1>
+          <p class="page-desc">Operational summary of regional emergency communication readiness.</p>
+        </div>
+        <button type="button" id="ov-open-twin" class="btn btn-forest">Open 3D Digital Twin &rarr;</button>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <div class="kpi-label">Network Health</div>
+          <div class="kpi-val" id="ov-health">Healthy</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Simulation Tick</div>
+          <div class="kpi-val" id="ov-tick">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Active Nodes</div>
+          <div class="kpi-val" id="ov-nodes">10 / 10</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Usable Links</div>
+          <div class="kpi-val" id="ov-links">13 / 13</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Delivered Msgs</div>
+          <div class="kpi-val" id="ov-delivered">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Queued Msgs</div>
+          <div class="kpi-val" id="ov-queued">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Disconnected Areas</div>
+          <div class="kpi-val" id="ov-disconnected">0</div>
+          <div class="kpi-note" id="ov-disconnected-note">All nodes reachable</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Geographical Network Preview</div>
+              <div class="panel-sub">10 backend nodes and 13 bidirectional links across valley terrain</div>
+            </div>
+          </div>
+          <div id="ov-geo-preview" class="geo-preview-wrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Latest Emergency Events</div>
+              <div class="panel-sub">Recent status changes, route deliveries, and ticks</div>
+            </div>
+          </div>
+          <div id="ov-events" class="event-feed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: 3D DIGITAL TWIN -->
+    <section id="page-twin" class="page-section" aria-label="3D Digital Twin">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">3D Geographical Digital Twin</h1>
+          <p class="page-desc">Interactive Three.js terrain, hydrology, settlements, and live mesh infrastructure. Click any node or link to inspect and toggle.</p>
+        </div>
+      </div>
+
+      <div class="twin-layout">
+        <div class="twin-viewport-card">
+          <div class="twin-toolbar">
+            <div class="layer-toggles">
+              <label><input type="checkbox" data-layer="terrain" checked /> Terrain</label>
+              <label><input type="checkbox" data-layer="water" checked /> Water</label>
+              <label><input type="checkbox" data-layer="roads" checked /> Roads</label>
+              <label><input type="checkbox" data-layer="buildings" checked /> Buildings</label>
+              <label><input type="checkbox" data-layer="nodes" checked /> Nodes</label>
+              <label><input type="checkbox" data-layer="links" checked /> Links</label>
+              <label><input type="checkbox" data-layer="packets" checked /> Packets</label>
+              <label><input type="checkbox" data-layer="disasters" checked /> Disasters</label>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="twin-reset-cam">Reset Camera</button>
+              <button type="button" class="btn btn-sm" id="twin-top-view">Top-Down GIS</button>
+              <button type="button" class="btn btn-sm" id="twin-clear-route">Clear Route</button>
+            </div>
+          </div>
+
+          <div class="twin-canvas-wrap">
+            <div id="twin-canvas"></div>
+            <div class="twin-overlay-legend">
+              <span class="legend-chip"><span class="swatch" style="background:#245B45;"></span>Healthy Node</span>
+              <span class="legend-chip"><span class="swatch" style="background:#258F91;"></span>Usable Link</span>
+              <span class="legend-chip"><span class="swatch" style="background:#2B8CBE;"></span>Active Route</span>
+              <span class="legend-chip"><span class="swatch" style="background:#E6A23C;"></span>Congested / Low Bat</span>
+              <span class="legend-chip"><span class="swatch" style="background:#D9534F;"></span>Disconnected / Hazard</span>
+              <span class="legend-chip"><span class="swatch" style="background:#7A8680;"></span>Disabled</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="twin-sidebar">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">Selected Infrastructure</div>
+                <div class="panel-sub">Raycasting telemetry &amp; API control</div>
+              </div>
+            </div>
+            <div id="twin-inspector"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">Active Route Visualization</div>
+                <div class="panel-sub">Backend-verified path or queue status</div>
+              </div>
+            </div>
+            <div id="twin-route-card"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PAGE 3: NETWORK INFRASTRUCTURE -->
+    <section id="page-infrastructure" class="page-section" aria-label="Network Infrastructure">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Network Infrastructure</h1>
+          <p class="page-desc">Live availability, battery, load, bandwidth, congestion, and failure controls for all 10 nodes and 13 links.</p>
+        </div>
+      </div>
+
+      <div class="panel" style="padding:12px 16px;">
+        <div id="infra-connectivity-banner"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Nodes (10 Infrastructure Assets)</div>
+            <div class="panel-sub">Batteries, communication ranges, and incident traffic load</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Battery</th>
+                <th>Incident Load</th>
+                <th>Range</th>
+                <th>Coordinates</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="infra-nodes-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Bidirectional Links (13 Channels)</div>
+            <div class="panel-sub">Bandwidth capacity, congestion, latency, packet loss, and routing cost</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Link ID</th>
+                <th>Endpoints</th>
+                <th>Status</th>
+                <th>Bandwidth</th>
+                <th>Load</th>
+                <th>Congestion</th>
+                <th>Latency</th>
+                <th>Loss</th>
+                <th>Cost</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="infra-links-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: COMMUNICATION CENTRE -->
+    <section id="page-comms" class="page-section" aria-label="Communication Centre">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Communication Centre</h1>
+          <p class="page-desc">Dispatch priority messages, inspect backend routing explanations, and monitor store-and-forward queues.</p>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Message Dispatch</div>
+              <div class="panel-sub">Real backend shortest-path routing and bandwidth admission</div>
+            </div>
+          </div>
+          <form id="comms-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="comms-source">Source Node</label>
+                <select id="comms-source" required></select>
+              </div>
+              <div class="field">
+                <label for="comms-target">Destination Node</label>
+                <select id="comms-target" required></select>
+              </div>
+              <div class="field">
+                <label for="comms-priority">Priority</label>
+                <select id="comms-priority" required>
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Normal" selected>Normal</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="comms-size">Message Size (kbps)</label>
+                <input id="comms-size" type="number" min="1" step="1" value="100" required />
+              </div>
+              <div class="field">
+                <label for="comms-ttl">TTL (ticks)</label>
+                <input id="comms-ttl" type="number" min="1" max="200" step="1" value="10" required />
+              </div>
+              <div class="field">
+                <label for="comms-content">Message Content</label>
+                <input id="comms-content" type="text" placeholder="e.g. Request emergency medical evacuation" maxlength="200" />
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+              <button type="submit" class="btn btn-forest" data-lockable="1">Send Message</button>
+              <button type="button" id="comms-stress-btn" class="btn btn-amber" data-lockable="1">Stress Test (10 Normal Messages)</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Delivery Result</div>
+              <div class="panel-sub">Selected route, delay, delivery probability, and explanation</div>
+            </div>
+          </div>
+          <div id="comms-result" class="result-card">
+            <div style="font-size:0.85rem;color:var(--text-muted);">Send a message to compute shortest path, delay, delivery probability, and routing explanation via the backend.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Message History</div>
+              <div class="panel-sub">Click any row to inspect details and visualize in 3D Twin</div>
+            </div>
+            <span class="badge badge-info" id="comms-history-count">0 total</span>
+          </div>
+          <div class="table-wrap table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Endpoints</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Holder / Path</th>
+                  <th>Retries</th>
+                  <th>Delay</th>
+                </tr>
+              </thead>
+              <tbody id="comms-history-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Pending / Queued Messages</div>
+              <div class="panel-sub">Retried automatically in Critical &gt; High &gt; Normal order</div>
+            </div>
+            <span class="badge badge-warn" id="comms-pending-count">0 queued</span>
+          </div>
+          <div id="comms-pending-list" class="event-feed"></div>
+        </div>
+      </div>
+
+      <!-- Message Buffer Monitor -->
+      <div class="panel" aria-label="Message Buffer Monitor">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Message Buffer Monitor (Distributed Node Storage)</div>
+            <div class="panel-sub">Inspect real-time pending queues stored across intermediate relays and endpoints</div>
+          </div>
+          <span class="badge badge-info" id="buf-recovered-badge">0 recovered</span>
+        </div>
+        <div id="buf-kpis" class="kpi-strip"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;" id="buf-node-buttons"></div>
+        <div id="buf-node-detail" class="result-card"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: DISASTER SIMULATION -->
+    <section id="page-simulation" class="page-section" aria-label="Disaster Simulation">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Disaster Simulation</h1>
+          <p class="page-desc">Trigger disaster scenarios, advance simulation ticks, and reset network topology.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="sim-tick-btn" class="btn btn-teal" data-lockable="1">SIMULATION TICK</button>
+          <button type="button" id="sim-reset-btn" class="btn" data-lockable="1">RESET NETWORK</button>
+          <button type="button" id="sim-open-twin" class="btn btn-forest">Inspect in 3D Twin &rarr;</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="scenario-card">
+          <div>
+            <h3 style="font-size:0.98rem;color:var(--forest-dark);">NORMAL</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">All 10 nodes and 13 bidirectional links active. Optimal tower backbone available.</p>
+          </div>
+          <button type="button" class="btn btn-forest" data-scenario-btn="normal" data-lockable="1">Activate NORMAL</button>
+        </div>
+
+        <div class="scenario-card">
+          <div>
+            <h3 style="font-size:0.98rem;color:#9C6411;">TOWER FLOODED</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">Floodwater disables Tower T1. Traffic reroutes over relay mesh when paths are available.</p>
+          </div>
+          <button type="button" class="btn btn-amber" data-scenario-btn="tower_flooded" data-lockable="1">Activate TOWER FLOODED</button>
+        </div>
+
+        <div class="scenario-card">
+          <div>
+            <h3 style="font-size:0.98rem;color:#A63330;">VILLAGE CUT OFF</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">Relay R3 fails, isolating Village V2. Messages to V2 enter store-and-forward queue.</p>
+          </div>
+          <button type="button" class="btn btn-red" data-scenario-btn="village_cut_off" data-lockable="1">Activate VILLAGE CUT OFF</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Disaster Overlay Map</div>
+              <div class="panel-sub">Flood zones and disconnected regions driven by backend status</div>
+            </div>
+          </div>
+          <div id="sim-geo-map" class="geo-preview-wrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Live Scenario Impact</div>
+              <div class="panel-sub">Real backend node availability, connectivity, and reroute status</div>
+            </div>
+          </div>
+          <div id="sim-impact-panel" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: REPORTS & EVENT LOGS -->
+    <section id="page-reports" class="page-section" aria-label="Reports and Event Logs">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Reports &amp; Event Logs</h1>
+          <p class="page-desc">Delivery analytics, infrastructure battery health, and auditable simulation event timeline.</p>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Delivery Statistics</div>
+              <div class="panel-sub">Status and priority distribution from backend database</div>
+            </div>
+          </div>
+          <div id="rep-summary-bars"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Infrastructure Battery Health</div>
+              <div class="panel-sub">Current power reserve across all 10 nodes</div>
+            </div>
+          </div>
+          <div id="rep-battery-bars"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Message Delivery Log</div>
+              <div class="panel-sub">Delivered, queued, and rerouted records</div>
+            </div>
+            <select id="rep-msg-filter" style="padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:0.8rem;">
+              <option value="ALL">All Messages</option>
+              <option value="DELIVERED">Delivered Only</option>
+              <option value="QUEUED">Queued Only</option>
+              <option value="EXPIRED">Expired Only</option>
+              <option value="FAILED">Failed Only</option>
+              <option value="REROUTED">Rerouted Only</option>
+            </select>
+          </div>
+          <div class="table-wrap table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Endpoints</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Path</th>
+                  <th>Delay</th>
+                  <th>Explanation</th>
+                </tr>
+              </thead>
+              <tbody id="rep-messages-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Simulation Event Timeline</div>
+              <div class="panel-sub">Failures, recoveries, deliveries, scenarios, and ticks</div>
+            </div>
+            <select id="rep-event-filter" style="padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:0.8rem;">
+              <option value="ALL">All Events</option>
+              <option value="RECOVERY_TIMELINE">Recovery Timeline</option>
+              <option value="FAILURES">Failures &amp; Queues</option>
+              <option value="RECOVERIES">Recoveries &amp; Retries</option>
+              <option value="MESSAGES">Message Events</option>
+              <option value="SCENARIOS">Scenarios &amp; Ticks</option>
+            </select>
+          </div>
+          <div id="rep-events-list" class="event-feed"></div>
+        </div>
+      </div>
+
+      <div class="panel" aria-label="Network Recovery Timeline">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Network Recovery Timeline</div>
+            <div class="panel-sub">Chronological Store-and-Forward buffering, link recovery, forwarding, and destination ACK events</div>
+          </div>
+          <span class="badge badge-ok" id="rep-recovery-count">0 recovery events</span>
+        </div>
+        <div id="rep-recovery-timeline" class="event-feed"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h3 id="modal-title" style="font-size:1rem;color:var(--forest-dark);">Confirm Backend Action</h3>
+      <p id="modal-body" style="font-size:0.86rem;color:var(--text-muted);"></p>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel" class="btn">Cancel</button>
+        <button type="button" id="modal-confirm" class="btn btn-forest">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/frontend/twin3d.js"></script>
+  <script src="/static/frontend/app.js"></script>
+</body>
+</html>
