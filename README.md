@@ -100,3 +100,9 @@ Open the application in your browser at:
 ## SQLite Persistence
 
 State is persisted in `emergencynet.db` (configurable via `EMERGENCYNET_DB_PATH` in `.env`) across four core tables (`nodes`, `links`, `messages`, `events`) plus `sim_state`. Startup uses `init_db()` with `ALTER TABLE` schema migration so existing databases upgrade safely without losing queued messages or simulation history.
+
+---
+
+## AI Disclosure
+
+AI coding assistance (Google Antigravity IDE) was used during development under the direction and review of the project author. EmergencyNet uses **no external AI/LLM APIs at runtime**. See [AI_DISCLOSURE.md](AI_DISCLOSURE.md) for full details.
